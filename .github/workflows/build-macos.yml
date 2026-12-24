@@ -4,16 +4,21 @@ on:
   workflow_call:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-macos:
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
       BUNDLE_NAME: OpenDRT.ofx.bundle
       BUNDLE_EXECUTABLE: OpenDRT.ofx
-      ZIP_NAME: OpenDRT_${{ github.ref_type == 'tag' && github.ref_name || github.event_name == 'pull_request' && format('pr{0}', github.event.pull_request.number) || github.ref_name }}_macOS_universal.zip
-      ARTIFACT_NAME: OpenDRT-${{ github.ref_type == 'tag' && github.ref_name || github.event_name == 'pull_request' && format('pr{0}', github.event.pull_request.number) || github.ref_name }}-macos-universal
+      ZIP_NAME: OpenDRT_${{ github.ref_name }}_macOS_universal.zip
+      ARTIFACT_NAME: OpenDRT-${{ github.ref_name }}-macos-universal
 
-    runs-on: macos-14
+    runs-on: [self-hosted, mz3labs-opendrt-macos]
+    timeout-minutes: 45
 
     defaults:
       run:
@@ -23,6 +28,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Ensure local OFX SDK is available
         run: |
@@ -73,8 +80,8 @@ jobs:
       - name: Package macOS portable bundle
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
-            bundle/${BUNDLE_NAME} \
-            ../${ZIP_NAME}
+            "bundle/${BUNDLE_NAME}" \
+            "../${ZIP_NAME}"
 
       - name: Verify packaged zip extracts to OFX bundle
         run: |

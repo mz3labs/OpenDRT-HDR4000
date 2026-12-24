@@ -7,16 +7,15 @@ on:
       - "v*"
   pull_request:
     branches: [main]
-    # Validates all three platform builds on PRs. The release job below is
-    # tag-gated (refs/tags/v*), so PR runs build + verify but never publish.
 
 permissions:
   contents: write
 
 jobs:
   build-macos:
+    permissions:
+      contents: read
     uses: ./.github/workflows/build-macos.yml
-    secrets: inherit
 
   build-linux-cuda:
     uses: ./.github/workflows/build-linux-cuda.yml
